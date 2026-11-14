@@ -1,0 +1,53 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner() {
+      return signedIn() && (
+        request.auth.uid == "3hZ5bKEPYmSQ4TaH783ZJGiNyTv2" ||
+        request.auth.token.email == "anonimysskamer@gmail.com"
+      );
+    }
+
+    function isScheduleAdmin() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/config/main) &&
+        request.auth.uid in get(/databases/$(database)/documents/config/main).data.get("adminUids", []);
+    }
+
+    function adminScheduleUpdate() {
+      return resource.data.groups is map &&
+        request.resource.data.groups is map &&
+        request.resource.data.groups.keys().hasOnly(resource.data.groups.keys()) &&
+        resource.data.groups.keys().hasOnly(request.resource.data.groups.keys()) &&
+        (!("rooms" in request.resource.data) ||
+          (request.resource.data.rooms is map &&
+            request.resource.data.rooms.keys().hasOnly(resource.data.groups.keys()) &&
+            resource.data.groups.keys().hasOnly(request.resource.data.rooms.keys()))) &&
+        request.resource.data.get("studyDays", {}) == resource.data.get("studyDays", {}) &&
+        request.resource.data.get("adminUids", []) == resource.data.get("adminUids", []) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "bells",
+          "groups",
+          "rooms",
+          "monday",
+          "tuesday",
+          "wednesday",
+          "thursday",
+          "friday",
+          "saturday"
+        ]);
+    }
+
+    match /config/main {
+      allow read: if signedIn();
+      allow create: if isOwner();
+      allow update: if isOwner() || (isScheduleAdmin() && adminScheduleUpdate());
+      allow delete: if false;
+    }
+  }
+}
