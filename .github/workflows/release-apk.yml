@@ -18,6 +18,7 @@ jobs:
       - name: Extract Android project sources
         run: |
           unzip -o sleme-program-source.zip -d . || test $? -eq 1
+          chmod -R u+rwX app/build .gradle .kotlin build 2>/dev/null || true
           rm -rf app/build .gradle .kotlin build
           chmod +x gradlew
 
