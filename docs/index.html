@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d19">
+  <title>Расписание 60ТО — sleme program</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <p class="eyebrow">sleme program</p>
+      <h1>Расписание <span>60ТО</span></h1>
+      <p class="subtitle" id="today-label"></p>
+    </header>
+
+    <nav class="day-nav" id="day-nav" aria-label="Дни недели"></nav>
+
+    <section class="card" aria-live="polite">
+      <div class="card-head">
+        <div>
+          <p class="card-kicker" id="day-kicker"></p>
+          <h2 id="day-title"></h2>
+        </div>
+        <span class="badge" id="lesson-count"></span>
+      </div>
+      <div class="lessons" id="lessons"></div>
+    </section>
+
+    <footer class="footer">Группа 60ТО · учебная неделя ПН–ПТ</footer>
+  </main>
+  <script src="./app.js"></script>
+</body>
+</html>
