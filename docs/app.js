@@ -9,6 +9,7 @@ const DAYS = [
 
 const DEFAULT_BELLS = ["08:30", "09:20", "10:20", "11:20", "12:10", "13:00", "13:50", "14:40", "15:20", "16:10"];
 const GROUP = "60ТО";
+const CACHE_KEY = "sleme.60to.cloud-cache.v1";
 
 const DEFAULT_SCHEDULE = {
   monday: ["ТОиRemТиСхМаш", "УстСмашС/хНазн", "РусЛит", "УстрИЭкспАвтом", "Математика", "ОБЕД", "ИстБельвКонтВи", "РусЯзык", "Обществовед", ""],
@@ -105,6 +106,37 @@ function setCloudStatus(text) {
   if (cloudStatus) cloudStatus.textContent = text;
 }
 
+function saveCache() {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({
+      bells: state.bells,
+      schedule: state.schedule,
+      rooms: state.rooms,
+      studyDays: state.studyDays,
+      savedAt: Date.now(),
+    }));
+  } catch (error) {
+    console.warn("Failed to save schedule cache", error);
+  }
+}
+
+function loadCache() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return false;
+    const cached = JSON.parse(raw);
+    if (!cached || typeof cached !== "object") return false;
+    state.bells = normalizeBells(cached.bells);
+    state.schedule = normalizeDayMap(cached.schedule, DEFAULT_SCHEDULE);
+    state.rooms = normalizeDayMap(cached.rooms, DEFAULT_ROOMS);
+    state.studyDays = cached.studyDays === 6 ? 6 : 5;
+    return true;
+  } catch (error) {
+    console.warn("Failed to load schedule cache", error);
+    return false;
+  }
+}
+
 function renderNav() {
   const days = visibleDays();
   dayNav.style.gridTemplateColumns = `repeat(${days.length}, minmax(0, 1fr))`;
@@ -173,6 +205,7 @@ function applyCloudData(data) {
 
   state.studyDays = studyDays[GROUP] === 6 ? 6 : 5;
   if (!visibleDays().some((day) => day.key === selectedDay)) selectedDay = todayKey();
+  saveCache();
   setCloudStatus("Облако подключено");
   render();
 }
@@ -195,7 +228,7 @@ async function initCloud() {
           await authSdk.signInAnonymously(auth);
         } catch (error) {
           console.error("Anonymous auth failed", error);
-          setCloudStatus("Облако недоступно");
+          setCloudStatus(localStorage.getItem(CACHE_KEY) ? "Кеш облака" : "Локальные данные");
         }
         return;
       }
@@ -205,16 +238,16 @@ async function initCloud() {
         if (snapshot.exists()) {
           applyCloudData(snapshot.data());
         } else {
-          setCloudStatus("Облако подключено");
+          setCloudStatus(localStorage.getItem(CACHE_KEY) ? "Кеш облака" : "Облако подключено");
         }
       }, (error) => {
         console.error("Firestore snapshot failed", error);
-        setCloudStatus("Ошибка облака");
+        setCloudStatus(localStorage.getItem(CACHE_KEY) ? "Кеш облака" : "Ошибка облака");
       });
     });
   } catch (error) {
     console.error("Cloud init failed", error);
-    setCloudStatus("Локальные данные");
+    setCloudStatus(localStorage.getItem(CACHE_KEY) ? "Кеш облака" : "Локальные данные");
   }
 }
 
@@ -230,5 +263,7 @@ todayLabel.textContent = new Intl.DateTimeFormat("ru-RU", {
   weekday: "long", day: "numeric", month: "long",
 }).format(now);
 
+const hasCache = loadCache();
+if (hasCache) setCloudStatus("Кеш облака");
 render();
 initCloud();
